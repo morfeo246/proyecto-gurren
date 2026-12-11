@@ -1,0 +1,20 @@
+{
+  "name": "LAGANN // Finance Core HUD",
+  "short_name": "LagannCore",
+  "description": "Gestor táctico de finanzas personales offline estilo Mecha HUD con Núcleo Espiral",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050508",
+  "theme_color": "#050508",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

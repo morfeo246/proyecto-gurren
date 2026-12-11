@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050508" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Sistema Táctico de Finanzas Personales con Núcleo Espiral Mecha HUD" />
+  <title>LAGANN // FINANCE CORE</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <!-- Tipografías Técnicas y Geométricas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            void: '#050508',
+            glass: '#0D1117',
+            steel: '#1E3A5F',
+            mechgold: '#D4AF37',
+          },
+          fontFamily: {
+            orbitron: ['Orbitron', 'sans-serif'],
+            rajdhani: ['Rajdhani', 'sans-serif'],
+            inter: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- React 18, Babel, Chart.js & SheetJS -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --spiral-color: #00FF66;
+      --spiral-glow: rgba(0, 255, 102, 0.45);
+      --spiral-soft: rgba(0, 255, 102, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #050508;
+      color: #E2E8F0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(30, 58, 95, 0.24) 0%, transparent 55%),
+        linear-gradient(rgba(30, 58, 95, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 58, 95, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    /* Transiciones graduales obligatorias */
+    .neon-transition {
+      transition: all 0.6s ease;
+    }
+
+    /* Paneles Mecha Glass con esquinas reforzadas en dorado */
+    .mecha-panel {
+      background: rgba(13, 17, 23, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid #1E3A5F;
+      box-shadow: inset 0 0 24px rgba(30, 58, 95, 0.16), 0 8px 32px rgba(0, 0, 0, 0.68);
+      position: relative;
+    }
+
+    .mecha-panel::before,
+    .mecha-panel::after {
+      content: '';
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+    }
+    .mecha-panel::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid #D4AF37;
+      border-left: 2px solid #D4AF37;
+    }
+    .mecha-panel::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid #D4AF37;
+      border-right: 2px solid #D4AF37;
+    }
+
+    /* Animaciones SVG del Núcleo Espiral */
+    @keyframes spiralSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spiralCounterSpin {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes hudPulse {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+
+    .spin-cw {
+      animation: spiralSpin var(--spin-duration, 9s) linear infinite;
+      transform-origin: 150px 158px;
+    }
+    .spin-ccw {
+      animation: spiralCounterSpin calc(var(--spin-duration, 9s) * 1.65) linear infinite;
+      transform-origin: 150px 158px;
+    }
+    .spin-core {
+      animation: spiralSpin calc(var(--spin-duration, 9s) * 0.65) linear infinite;
+      transform-origin: 150px 158px;
+    }
+    .hud-pulse {
+      animation: hudPulse 2.2s ease-in-out infinite;
+    }
+
+    .scanlines {
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(0, 0, 0, 0.14) 4px
+      );
+      pointer-events: none;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #050508; }
+    ::-webkit-scrollbar-thumb { background: #1E3A5F; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #D4AF37; }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.82) sepia(1) saturate(3) hue-rotate(15deg);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="pb-24 md:pb-10">
+  <div class="scanlines fixed inset-0 z-50"></div>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // =========================================================================
+    // 1. CONSTANTES Y CATEGORÍAS
+    // =========================================================================
+    const CURRENCIES = {
+      PEN: { symbol: 'S/', label: 'PEN (S/)' },
+      USD: { symbol: '$', label: 'USD ($)' },
+      EUR: { symbol: '€', label: 'EUR (€)' },
+    };
+
+    const INCOME_CATEGORIES = [
+      { emoji: '💰', label: 'Salario' },
+      { emoji: '💼', label: 'Freelance' },
+      { emoji: '🚀', label: 'Inversión' },
+      { emoji: '🎁', label: 'Bono / Regalo' },
+      { emoji: '📈', label: 'Dividendos' },
+      { emoji: '💎', label: 'Extra' },
+    ];
+
+    const EXPENSE_CATEGORIES = [
+      { emoji: '🍔', label: 'Comida' },
+      { emoji: '🏠', label: 'Hogar' },
+      { emoji: '🚗', label: 'Transporte' },
+      { emoji: '⚡', label: 'Servicios' },
+      { emoji: '🎮', label: 'Ocio / Tech' },
+      { emoji: '🛒', label: 'Compras' },
+      { emoji: '🏥', label: 'Salud' },
+      { emoji: '📚', label: 'Educación' },
+    ];
+
+    const CREDIT_PRESETS = [3, 6, 12, 24];
+
+    // =========================================================================
+    // 2. MOTOR DE INTERPOLACIÓN GRADUAL NEÓN (ROJO -> VERDE -> CIAN)
+    // =========================================================================
+    function hslToHex(h, s, l) {
+      s /= 100;
+      l /= 100;
+      const k = n => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+      return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`.toUpperCase();
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    /**
+     * Interpola progresivamente el color según el ratio Ingresos vs Egresos:
+     * - Rojo Neón (#FF003C): Alerta crítica
+     * - Verde Neón (#00FF66): Estable / Equilibrado
+     * - Azul Cian Neón (#00F0FF): Superávit / Poder Espiral Máximo
+     */
+    function getSpiralTelemetry(income, expenses) {
+      if (income <= 0 && expenses <= 0) {
+        return {
+          hex: '#00FF66',
+          glow: 'rgba(0, 255, 102, 0.45)',
+          soft: 'rgba(0, 255, 102, 0.14)',
+          percent: 50,
+          savingsRatio: 0,
+          status: 'STANDBY // LISTO',
+          substatus: 'Esperando lectura de energía financiera',
+          spinDuration: 10,
+        };
+      }
+
+      if (income <= 0 && expenses > 0) {
+        return {
+          hex: '#FF003C',
+          glow: 'rgba(255, 0, 60, 0.62)',
+          soft: 'rgba(255, 0, 60, 0.16)',
+          percent: 6,
+          savingsRatio: -1,
+          status: 'ALERTA CRÍTICA // DÉFICIT',
+          substatus: 'Egresos activos sin respaldo de ingresos',
+          spinDuration: 16,
+        };
+      }
+
+      const net = income - expenses;
+      const savingsRatio = net / income;
+      // Escala continua: -0.15 => 0 (Rojo), +0.20 => 0.5 (Verde), >= +0.55 => 1.0 (Cian)
+      const normalized = Math.max(0, Math.min(1, (savingsRatio + 0.15) / 0.70));
+      const percent = Math.round(Math.max(4, Math.min(100, normalized * 100)));
+
+      let hue;
+      if (normalized <= 0.5) {
+        const t = normalized / 0.5;
+        hue = (-14 + t * (144 - (-14)) + 360) % 360;
+      } else {
+        const t = (normalized - 0.5) / 0.5;
+        hue = 144 + t * (184 - 144);
+      }
+
+      let hex = hslToHex(hue, 100, 50);
+      if (normalized <= 0.02) hex = '#FF003C';
+      else if (Math.abs(normalized - 0.5) < 0.02) hex = '#00FF66';
+      else if (normalized >= 0.98) hex = '#00F0FF';
+
+      let status = 'FLUJO EQUILIBRADO';
+      let substatus = 'Ingresos y egresos en rango estable';
+      let spinDuration = 8.5;
+
+      if (normalized < 0.32) {
+        status = 'ALERTA CRÍTICA';
+        substatus = 'Egresos superan o comprometen severamente tus ingresos';
+        spinDuration = 15;
+      } else if (normalized >= 0.72) {
+        status = 'PODER ESPIRAL MÁXIMO';
+        substatus = 'Superávit elevado alimentando la reserva de ahorro';
+        spinDuration = 4.2;
+      }
+
+      return {
+        hex,
+        glow: hexToRgba(hex, 0.55),
+        soft: hexToRgba(hex, 0.15),
+        percent,
+        savingsRatio,
+        status,
+        substatus,
+        spinDuration,
+      };
+    }
+
+    // =========================================================================
+    // 3. ALMACENAMIENTO OFFLINE (IndexedDB + LocalStorage Fallback)
+    // =========================================================================
+    const DB_NAME = 'LagannFinanceCoreDB';
+    const STORE_NAME = 'state';
+    const LS_KEY = 'lagann_finance_state_v1';
+
+    const DEFAULT_STATE = {
+      currency: 'PEN',
+      transactions: [],
+      creditPlans: [],
+      installments: [],
+    };
+
+    const StorageEngine = {
+      openDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async load() {
+        try {
+          const db = await this.openDB();
+          const data = await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.get('main');
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+          if (data) return { ...DEFAULT_STATE, ...data };
+        } catch (_) {}
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+        } catch (_) {}
+        return DEFAULT_STATE;
+      },
+      async save(state) {
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify(state));
+        } catch (_) {}
+        try {
+          const db = await this.openDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.put(state, 'main');
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+          });
+        } catch (_) {}
+      }
+    };
+
+    // =========================================================================
+    // 4. UTILIDADES DE FECHA, MONEDA Y CRÉDITO
+    // =========================================================================
+    const getTodayISO = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    const getCurrentMonthKey = () => getTodayISO().slice(0, 7);
+
+    const shiftMonthKey = (monthKey, delta) => {
+      const [y, m] = monthKey.split('-').map(Number);
+      const date = new Date(y, m - 1 + delta, 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    };
+
+    const formatMonthLabel = (monthKey) => {
+      const [y, m] = monthKey.split('-').map(Number);
+      const names = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+      return `${names[m - 1]} ${y}`;
+    };
+
+    const formatMoney = (amount, currencyCode) => {
+      const sym = CURRENCIES[currencyCode]?.symbol || 'S/';
+      const sign = amount < 0 ? '-' : '';
+      const abs = Math.abs(Number(amount) || 0);
+      return `${sign}${sym} ${abs.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    };
+
+    const genId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+    function buildCreditPlanAndInstallments({ description, emoji, totalAmount, count, startDate }) {
+      const creditId = `cred-${genId()}`;
+      const [year, month, day] = startDate.split('-').map(Number);
+      const baseAmount = Math.floor((totalAmount / count) * 100) / 100;
+      const remainder = Math.round((totalAmount - baseAmount * count) * 100) / 100;
+
+      const installments = [];
+      for (let i = 0; i < count; i++) {
+        const totalMonths = (month - 1) + i;
+        const targetYear = year + Math.floor(totalMonths / 12);
+        const targetMonthIdx = totalMonths % 12;
+        const maxDay = new Date(targetYear, targetMonthIdx + 1, 0).getDate();
+        const safeDay = Math.min(day, maxDay);
+        const dueMonth = `${targetYear}-${String(targetMonthIdx + 1).padStart(2, '0')}`;
+        const dueDate = `${dueMonth}-${String(safeDay).padStart(2, '0')}`;
+        const amount = i === 0 ? Math.round((baseAmount + remainder) * 100) / 100 : baseAmount;
+
+        installments.push({
+          id: `inst-${genId()}-${i}`,
+          creditId,
+          description,
+          emoji,
+          installmentNumber: i + 1,
+          totalInstallments: count,
+          amount,
+          dueMonth,
+          dueDate,
+          paid: false,
+          paidDate: null,
+        });
+      }
+
+      const plan = {
+        id: creditId,
+        description,
+        emoji,
+        totalAmount,
+        installmentsCount: count,
+        monthlyEstimate: baseAmount,
+        startDate,
+        createdAt: new Date().toISOString(),
+      };
+
+      return { plan, installments };
+    }
+
+    function createDemoDataset() {
+      const m0 = getCurrentMonthKey();
+      const mMinus1 = shiftMonthKey(m0, -1);
+      const mMinus2 = shiftMonthKey(m0, -2);
+
+      const transactions = [
+        { id: genId(), type: 'income', amount: 4200, description: 'Salario Principal', emoji: '💰', date: `${mMinus2}-05`, month: mMinus2 },
+        { id: genId(), type: 'expense', amount: 1450, description: 'Alquiler y Servicios', emoji: '🏠', date: `${mMinus2}-08`, month: mMinus2 },
+        { id: genId(), type: 'expense', amount: 680, description: 'Supermercado Mensual', emoji: '🛒', date: `${mMinus2}-15`, month: mMinus2 },
+
+        { id: genId(), type: 'income', amount: 4200, description: 'Salario Principal', emoji: '💰', date: `${mMinus1}-05`, month: mMinus1 },
+        { id: genId(), type: 'income', amount: 950, description: 'Proyecto Freelance UI', emoji: '💼', date: `${mMinus1}-19`, month: mMinus1 },
+        { id: genId(), type: 'expense', amount: 1450, description: 'Alquiler y Servicios', emoji: '🏠', date: `${mMinus1}-08`, month: mMinus1 },
+        { id: genId(), type: 'expense', amount: 890, description: 'Salidas y Gastronomía', emoji: '🍔', date: `${mMinus1}-22`, month: mMinus1 },
+
+        { id: genId(), type: 'income', amount: 4500, description: 'Salario Principal', emoji: '💰', date: `${m0}-05`, month: m0 },
+        { id: genId(), type: 'income', amount: 1200, description: 'Bono de Desempeño', emoji: '🚀', date: `${m0}-10`, month: m0 },
+        { id: genId(), type: 'expense', amount: 1450, description: 'Alquiler y Servicios', emoji: '🏠', date: `${m0}-07`, month: m0 },
+        { id: genId(), type: 'expense', amount: 420, description: 'Movilidad y Energía', emoji: '⚡', date: `${m0}-12`, month: m0 },
+      ];
+
+      const laptop = buildCreditPlanAndInstallments({
+        description: 'Estación Mecha & Monitor',
+        emoji: '🎮',
+        totalAmount: 2400,
+        count: 6,
+        startDate: `${mMinus1}-14`,
+      });
+      laptop.installments[0].paid = true;
+      laptop.installments[0].paidDate = `${mMinus1}-28`;
+
+      return {
+        transactions,
+        creditPlans: [laptop.plan],
+        installments: laptop.installments,
+      };
+    }
+
+    // =========================================================================
+    // 5. COMPONENTE SVG: MEDIDOR RADIAL "NÚCLEO ESPIRAL" (BASADO EN REFERENCIA)
+    // =========================================================================
+    function SpiralCoreGauge({ telemetry, netAmount, currency, scopeLabel, onToggleScope }) {
+      const cx = 150;
+      const cy = 158;
+
+      // Anillo exterior: 24 álabes de turbina inclinados estilo Gurren Lagann
+      const outerBlades = useMemo(() => {
+        const total = 24;
+        const litCount = Math.round((telemetry.percent / 100) * total);
+        return Array.from({ length: total }, (_, i) => {
+          const deg = (i / total) * 360 - 90;
+          return {
+            i,
+            deg,
+            lit: i < litCount,
+          };
+        });
+      }, [telemetry.percent]);
+
+      // Anillo intermedio: 18 paletas curvas espirales
+      const midVanes = useMemo(() => {
+        const total = 18;
+        return Array.from({ length: total }, (_, i) => (i / total) * 360);
+      }, []);
+
+      // Vórtice interno: 12 brazos espirales densos convergiendo al centro
+      const innerVanes = useMemo(() => {
+        const total = 12;
+        return Array.from({ length: total }, (_, i) => (i / total) * 360);
+      }, []);
+
+      // Espiral logarítmica luminosa central
+      const spiralPath = useMemo(() => {
+        const turns = 3.2;
+        const steps = 150;
+        const maxR = 46;
+        let d = '';
+        for (let i = 0; i <= steps; i++) {
+          const frac = i / steps;
+          const angle = frac * turns * Math.PI * 2;
+          const r = 4 + frac * (maxR - 4);
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          d += i === 0 ? `M ${x.toFixed(2)} ${y.toFixed(2)}` : ` L ${x.toFixed(2)} ${y.toFixed(2)}`;
+        }
+        return d;
+      }, []);
+
+      return (
+        <div className="relative flex flex-col items-center justify-center select-none">
+          <div
+            className="relative w-72 h-72 sm:w-80 sm:h-80 neon-transition cursor-pointer group"
+            style={{ '--spin-duration': `${telemetry.spinDuration}s` }}
+            onClick={onToggleScope}
+            title="Toca el Núcleo Espiral para alternar vista Mensual / Acumulada"
+          >
+            {/* Resplandor ambiental dinámico */}
+            <div
+              className="absolute inset-8 rounded-full blur-2xl neon-transition pointer-events-none"
+              style={{ backgroundColor: telemetry.soft }}
+            />
+
+            <svg viewBox="0 0 300 305" className="w-full h-full overflow-visible">
+              <defs>
+                <filter id="spiralGlow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <linearGradient id="amberPodGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#FFE066" />
+                  <stop offset="55%" stopColor="#D4AF37" />
+                  <stop offset="100%" stopColor="#9A6B0A" />
+                </linearGradient>
+                <radialGradient id="vortexVoid" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#050508" stopOpacity="1" />
+                  <stop offset="45%" stopColor="#0A0F18" stopOpacity="0.95" />
+                  <stop offset="85%" stopColor={telemetry.hex} stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#0D1117" stopOpacity="0.98" />
+                </radialGradient>
+              </defs>
+
+              {/* Cápsulas superiores mecánicas ámbar/doradas (Referencia Gurren Lagann) */}
+              <g transform={`rotate(-34 ${cx} ${cy})`}>
+                <rect x={cx - 24} y="6" width="48" height="32" rx="4" fill="#0D1117" stroke="#1E3A5F" strokeWidth="2.5" />
+                <rect x={cx - 18} y="11" width="36" height="22" rx="2" fill="url(#amberPodGrad)" stroke="#D4AF37" strokeWidth="1" />
+                <line x1={cx - 12} y1="16" x2={cx + 12} y2="16" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.45" />
+              </g>
+              <g transform={`rotate(34 ${cx} ${cy})`}>
+                <rect x={cx - 24} y="6" width="48" height="32" rx="4" fill="#0D1117" stroke="#1E3A5F" strokeWidth="2.5" />
+                <rect x={cx - 18} y="11" width="36" height="22" rx="2" fill="url(#amberPodGrad)" stroke="#D4AF37" strokeWidth="1" />
+                <line x1={cx - 12} y1="16" x2={cx + 12} y2="16" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.45" />
+              </g>
+
+              {/* Carcasa circular externa estilo Mecha */}
+              <circle cx={cx} cy={cy} r="134" fill="#0A1018" stroke="#1E3A5F" strokeWidth="5" />
+              <circle cx={cx} cy={cy} r="127" fill="#050508" stroke="#1E3A5F" strokeWidth="1.5" />
+              <circle cx={cx} cy={cy} r="123" fill="none" stroke={telemetry.hex} strokeWidth="2" opacity="0.32" className="neon-transition" />
+
+              {/* Anillo Exterior: 24 Álabes de Turbina segmentados */}
+              <g className="spin-ccw">
+                {outerBlades.map(b => (
+                  <g key={b.i} transform={`rotate(${b.deg} ${cx} ${cy})`}>
+                    <polygon
+                      points={`${cx - 5},${cy - 118} ${cx + 9},${cy - 118} ${cx + 1},${cy - 92} ${cx - 8},${cy - 94}`}
+                      fill={b.lit ? telemetry.hex : '#13243B'}
+                      stroke={b.lit ? '#FFFFFF' : '#1E3A5F'}
+                      strokeWidth={b.lit ? '0.6' : '0.8'}
+                      opacity={b.lit ? 0.9 : 0.45}
+                      className="neon-transition"
+                    />
+                  </g>
+                ))}
+              </g>
+
+              {/* Anillo divisor metálico */}
+              <circle cx={cx} cy={cy} r="89" fill="#070B12" stroke="#1E3A5F" strokeWidth="3" />
+              <circle cx={cx} cy={cy} r="86" fill="none" stroke={telemetry.hex} strokeWidth="1.5" opacity="0.55" className="neon-transition" />
+
+              {/* Anillo Intermedio: Paletas espirales giratorias */}
+              <g className="spin-cw" filter="url(#spiralGlow)">
+                {midVanes.map((deg, idx) => (
+                  <path
+                    key={idx}
+                    d={`M ${cx} ${cy - 84} Q ${cx + 18} ${cy - 68} ${cx + 12} ${cy - 53}`}
+                    fill="none"
+                    stroke={telemetry.hex}
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    opacity="0.82"
+                    transform={`rotate(${deg} ${cx} ${cy})`}
+                    className="neon-transition"
+                  />
+                ))}
+              </g>
+
+              {/* Anillo interno del vórtice */}
+              <circle cx={cx} cy={cy} r="52" fill="url(#vortexVoid)" stroke={telemetry.hex} strokeWidth="2" opacity="0.9" className="neon-transition" />
+
+              {/* Vórtice interno + Espiral Luminosa */}
+              <g className="spin-core" filter="url(#spiralGlow)">
+                {innerVanes.map((deg, idx) => (
+                  <path
+                    key={idx}
+                    d={`M ${cx} ${cy - 50} Q ${cx + 15} ${cy - 34} ${cx + 5} ${cy - 18}`}
+                    fill="none"
+                    stroke={telemetry.hex}
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    opacity="0.72"
+                    transform={`rotate(${deg} ${cx} ${cy})`}
+                    className="neon-transition"
+                  />
+                ))}
+                <path
+                  d={spiralPath}
+                  fill="none"
+                  stroke={telemetry.hex}
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  opacity="0.95"
+                  className="neon-transition"
+                />
+                <path
+                  d={spiralPath}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth="1"
+                  strokeLinecap="round"
+                  opacity="0.55"
+                />
+              </g>
+
+              {/* Ojo oscuro central del vórtice con lectura digital */}
+              <circle cx={cx} cy={cy} r="28" fill="rgba(5, 5, 8, 0.9)" stroke={telemetry.hex} strokeWidth="1.5" className="neon-transition" />
+              <line x1={cx - 38} y1={cy} x2={cx - 30} y2={cy} stroke="#D4AF37" strokeWidth="1.5" />
+              <line x1={cx + 30} y1={cy} x2={cx + 38} y2={cy} stroke="#D4AF37" strokeWidth="1.5" />
+            </svg>
+
+            {/* Lectura digital superpuesta en el ojo del Núcleo */}
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center"
+              style={{ paddingTop: '8px' }}
+            >
+              <span className="text-[9px] tracking-[0.2em] font-rajdhani text-amber-300/90 uppercase">
+                ESPIRAL
+              </span>
+              <span
+                className="text-2xl sm:text-3xl font-orbitron font-black tracking-tight neon-transition"
+                style={{ color: telemetry.hex, textShadow: `0 0 14px ${telemetry.glow}` }}
+              >
+                {telemetry.percent}%
+              </span>
+            </div>
+          </div>
+
+          {/* Info Inferior del Núcleo */}
+          <div className="text-center mt-1 space-y-1.5 w-full">
+            <button
+              onClick={onToggleScope}
+              className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-rajdhani tracking-widest uppercase border border-steel bg-void/80 hover:border-mechgold text-slate-300 transition"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-mechgold animate-pulse" />
+              VISTA: {scopeLabel} ⇄
+            </button>
+
+            <div>
+              <div className="text-[11px] font-rajdhani uppercase tracking-widest text-slate-400">
+                Ahorro Neto Disponible
+              </div>
+              <div
+                className="text-2xl sm:text-3xl font-orbitron font-bold neon-transition"
+                style={{ color: telemetry.hex, textShadow: `0 0 10px ${telemetry.glow}` }}
+              >
+                {formatMoney(netAmount, currency)}
+              </div>
+            </div>
+
+            <div
+              className="inline-block px-3 py-1 rounded text-xs font-orbitron font-bold tracking-wider border neon-transition"
+              style={{
+                color: telemetry.hex,
+                borderColor: telemetry.hex,
+                backgroundColor: telemetry.soft,
+                boxShadow: `0 0 12px ${telemetry.soft}`,
+              }}
+            >
+              {telemetry.status}
+            </div>
+            <p className="text-[11px] text-slate-400 px-2">{telemetry.substatus}</p>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 6. BARRA DE ENERGÍA LINEAL HUD (FLUJO INGRESOS VS GASTOS)
+    // =========================================================================
+    function SpiralEnergyBar({ income, expenses, telemetry, currency }) {
+      const segments = 24;
+      const activeSegments = Math.round((telemetry.percent / 100) * segments);
+      const expenseRatio = income > 0 ? Math.min(100, Math.round((expenses / income) * 100)) : (expenses > 0 ? 100 : 0);
+
+      return (
+        <div className="mecha-panel rounded-lg p-3 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2">
+              <span
+                className="w-2.5 h-2.5 rounded-sm neon-transition hud-pulse"
+                style={{ backgroundColor: telemetry.hex, boxShadow: `0 0 10px ${telemetry.hex}` }}
+              />
+              <span className="font-orbitron text-xs sm:text-sm font-bold tracking-wider text-slate-100">
+                BARRA DE ENERGÍA ESPIRAL // FLUJO INGRESOS VS EGRESOS
+              </span>
+            </div>
+            <div className="flex items-center gap-3 font-rajdhani text-xs sm:text-sm font-semibold">
+              <span className="text-cyan-300">IN: {formatMoney(income, currency)}</span>
+              <span className="text-slate-600">|</span>
+              <span className="text-rose-400">OUT: {formatMoney(expenses, currency)} ({expenseRatio}%)</span>
+            </div>
+          </div>
+
+          <div
+            className="grid gap-1 h-4 sm:h-5 p-1 bg-void/90 border border-steel/80 rounded"
+            style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
+          >
+            {Array.from({ length: segments }, (_, i) => {
+              const active = i < activeSegments;
+              return (
+                <div
+                  key={i}
+                  className="h-full rounded-[2px] neon-transition"
+                  style={{
+                    backgroundColor: active ? telemetry.hex : 'rgba(30, 58, 95, 0.25)',
+                    boxShadow: active ? `0 0 8px ${telemetry.glow}` : 'none',
+                    opacity: active ? 0.95 : 0.4,
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 7. GRÁFICAS ANALÍTICAS (CHART.JS)
+    // =========================================================================
+    function AnalyticsCharts({ monthlySeries, telemetry, currency }) {
+      const barCanvasRef = useRef(null);
+      const lineCanvasRef = useRef(null);
+      const barChartInstance = useRef(null);
+      const lineChartInstance = useRef(null);
+      const sym = CURRENCIES[currency]?.symbol || 'S/';
+
+      useEffect(() => {
+        if (!barCanvasRef.current || !window.Chart) return;
+        if (barChartInstance.current) barChartInstance.current.destroy();
+
+        barChartInstance.current = new Chart(barCanvasRef.current, {
+          type: 'bar',
+          data: {
+            labels: monthlySeries.map(m => formatMonthLabel(m.month)),
+            datasets: [
+              {
+                label: 'Ingresos',
+                data: monthlySeries.map(m => m.income),
+                backgroundColor: 'rgba(0, 240, 255, 0.78)',
+                borderColor: '#00F0FF',
+                borderWidth: 1,
+                borderRadius: 4,
+              },
+              {
+                label: 'Egresos Contado',
+                data: monthlySeries.map(m => m.cashExpense),
+                backgroundColor: 'rgba(212, 175, 55, 0.76)',
+                borderColor: '#D4AF37',
+                borderWidth: 1,
+                borderRadius: 4,
+              },
+              {
+                label: 'Cuotas Crédito',
+                data: monthlySeries.map(m => m.creditTotal),
+                backgroundColor: 'rgba(255, 0, 60, 0.74)',
+                borderColor: '#FF003C',
+                borderWidth: 1,
+                borderRadius: 4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: '#CBD5E1', font: { family: 'Rajdhani', size: 12, weight: '600' } },
+              },
+              tooltip: {
+                backgroundColor: '#0D1117',
+                borderColor: '#1E3A5F',
+                borderWidth: 1,
+                titleFont: { family: 'Orbitron' },
+                callbacks: {
+                  label: ctx => `${ctx.dataset.label}: ${sym} ${Number(ctx.raw).toFixed(2)}`,
+                },
+              },
+            },
+            scales: {
+              x: {
+                ticks: { color: '#94A3B8', font: { family: 'Rajdhani', size: 11 } },
+                grid: { color: 'rgba(30, 58, 95, 0.25)' },
+              },
+              y: {
+                ticks: { color: '#94A3B8', font: { family: 'Rajdhani', size: 11 } },
+                grid: { color: 'rgba(30, 58, 95, 0.25)' },
+              },
+            },
+          },
+        });
+
+        return () => {
+          if (barChartInstance.current) barChartInstance.current.destroy();
+        };
+      }, [monthlySeries, currency]);
+
+      useEffect(() => {
+        if (!lineCanvasRef.current || !window.Chart) return;
+        if (lineChartInstance.current) lineChartInstance.current.destroy();
+
+        const currentM = getCurrentMonthKey();
+        const historical = monthlySeries.filter(
+          m => m.month <= currentM || m.income > 0 || m.cashExpense > 0 || m.creditPaid > 0
+        );
+        const series = historical.length > 0 ? historical : monthlySeries;
+
+        lineChartInstance.current = new Chart(lineCanvasRef.current, {
+          type: 'line',
+          data: {
+            labels: series.map(m => formatMonthLabel(m.month)),
+            datasets: [
+              {
+                label: 'Ahorro Acumulado Real',
+                data: series.map(m => m.cumulativeSavings),
+                borderColor: telemetry.hex,
+                backgroundColor: telemetry.soft,
+                borderWidth: 2.5,
+                pointBackgroundColor: '#050508',
+                pointBorderColor: telemetry.hex,
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                fill: true,
+                tension: 0.35,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: { color: '#CBD5E1', font: { family: 'Rajdhani', size: 12, weight: '600' } },
+              },
+              tooltip: {
+                backgroundColor: '#0D1117',
+                borderColor: telemetry.hex,
+                borderWidth: 1,
+                titleFont: { family: 'Orbitron' },
+                callbacks: {
+                  label: ctx => `Acumulado: ${sym} ${Number(ctx.raw).toFixed(2)}`,
+                },
+              },
+            },
+            scales: {
+              x: {
+                ticks: { color: '#94A3B8', font: { family: 'Rajdhani', size: 11 } },
+                grid: { color: 'rgba(30, 58, 95, 0.25)' },
+              },
+              y: {
+                ticks: { color: '#94A3B8', font: { family: 'Rajdhani', size: 11 } },
+                grid: { color: 'rgba(30, 58, 95, 0.25)' },
+              },
+            },
+          },
+        });
+
+        return () => {
+          if (lineChartInstance.current) lineChartInstance.current.destroy();
+        };
+      }, [monthlySeries, telemetry.hex, telemetry.soft, currency]);
+
+      return (
+        <div className="grid grid-cols-1 gap-4">
+          <div className="mecha-panel rounded-lg p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-orbitron text-xs sm:text-sm font-bold text-slate-100 tracking-wider">
+                COMPARATIVA MENSUAL & PROYECCIÓN CRÉDITO
+              </h3>
+              <span className="text-[10px] font-rajdhani px-2 py-0.5 rounded border border-steel text-mechgold">
+                BARRAS // MULTIMES
+              </span>
+            </div>
+            <div className="h-56 sm:h-64">
+              <canvas ref={barCanvasRef} />
+            </div>
+          </div>
+
+          <div className="mecha-panel rounded-lg p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-orbitron text-xs sm:text-sm font-bold text-slate-100 tracking-wider">
+                EVOLUCIÓN HISTÓRICA DEL AHORRO ACUMULADO
+              </h3>
+              <span
+                className="text-[10px] font-rajdhani px-2 py-0.5 rounded border neon-transition"
+                style={{ borderColor: telemetry.hex, color: telemetry.hex }}
+              >
+                CURVA ESPIRAL
+              </span>
+            </div>
+            <div className="h-52 sm:h-60">
+              <canvas ref={lineCanvasRef} />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 8. MÓDULO: REGISTRO RÁPIDO DE MOVIMIENTOS Y CRÉDITOS
+    // =========================================================================
+    function QuickRegisterPanel({ onAddTransaction, onAddCredit, currency }) {
+      const [mode, setMode] = useState('expense'); // 'income' | 'expense' | 'credit'
+      const [amount, setAmount] = useState('');
+      const [description, setDescription] = useState('');
+      const [date, setDate] = useState(getTodayISO());
+      const [emoji, setEmoji] = useState('🍔');
+      const [installmentsCount, setInstallmentsCount] = useState(6);
+      const [feedback, setFeedback] = useState('');
+
+      const categories = mode === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+
+      const handleModeChange = (nextMode) => {
+        setMode(nextMode);
+        setEmoji(nextMode === 'income' ? '💰' : nextMode === 'credit' ? '🎮' : '🍔');
+      };
+
+      const numericAmount = parseFloat(amount) || 0;
+      const numericCount = Math.max(1, Math.min(60, parseInt(installmentsCount, 10) || 1));
+      const estimatedQuota = numericAmount > 0 ? numericAmount / numericCount : 0;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (numericAmount <= 0 || !description.trim()) {
+          setFeedback('⚠ Ingresa un monto válido y una descripción.');
+          return;
+        }
+
+        if (mode === 'credit') {
+          onAddCredit({
+            description: description.trim(),
+            emoji,
+            totalAmount: numericAmount,
+            count: numericCount,
+            startDate: date,
+          });
+          setFeedback(`✓ Crédito proyectado en ${numericCount} cuotas`);
+        } else {
+          onAddTransaction({
+            type: mode,
+            amount: numericAmount,
+            description: description.trim(),
+            emoji,
+            date,
+          });
+          setFeedback(mode === 'income' ? '✓ Ingreso inyectado al Núcleo' : '✓ Egreso registrado');
+        }
+
+        setAmount('');
+        setDescription('');
+        setTimeout(() => setFeedback(''), 2800);
+      };
+
+      return (
+        <div className="mecha-panel rounded-lg p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-orbitron text-xs sm:text-sm font-bold text-slate-100 tracking-wider">
+              MÓDULO DE REGISTRO RÁPIDO
+            </h2>
+            <span className="text-[10px] font-rajdhani text-mechgold tracking-widest">INPUT // HUD</span>
+          </div>
+
+          {/* Selector de Tipo */}
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-void rounded border border-steel/80 mb-4">
+            <button
+              type="button"
+              onClick={() => handleModeChange('income')}
+              className={`py-2 px-1 rounded text-xs font-orbitron font-bold transition ${
+                mode === 'income'
+                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400 shadow-[0_0_10px_rgba(0,240,255,0.25)]'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              + INGRESO
+            </button>
+            <button
+              type="button"
+              onClick={() => handleModeChange('expense')}
+              className={`py-2 px-1 rounded text-xs font-orbitron font-bold transition ${
+                mode === 'expense'
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-400 shadow-[0_0_10px_rgba(212,175,55,0.25)]'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              - CONTADO
+            </button>
+            <button
+              type="button"
+              onClick={() => handleModeChange('credit')}
+              className={`py-2 px-1 rounded text-xs font-orbitron font-bold transition ${
+                mode === 'credit'
+                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500 shadow-[0_0_10px_rgba(255,0,60,0.25)]'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              💳 CRÉDITO
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-rajdhani uppercase tracking-wider text-slate-400 mb-1">
+                  {mode === 'credit' ? 'Precio Total' : 'Monto'} ({CURRENCIES[currency]?.symbol})
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  placeholder="0.00"
+                  value={amount}
+                  onChange={e => setAmount(e.target.value)}
+                  className="w-full bg-void border border-steel focus:border-mechgold rounded px-3 py-2 text-sm font-orbitron text-slate-100 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-rajdhani uppercase tracking-wider text-slate-400 mb-1">
+                  {mode === 'credit' ? 'Fecha Inicio' : 'Fecha'}
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={date}
+                  onChange={e => setDate(e.target.value)}
+                  className="w-full bg-void border border-steel focus:border-mechgold rounded px-2.5 py-2 text-xs font-inter text-slate-100 outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-rajdhani uppercase tracking-wider text-slate-400 mb-1">
+                Descripción
+              </label>
+              <input
+                type="text"
+                required
+                maxLength="60"
+                placeholder={
+                  mode === 'income'
+                    ? 'Ej. Salario mensual, Venta...'
+                    : mode === 'credit'
+                    ? 'Ej. Smartphone, Laptop, Pasajes...'
+                    : 'Ej. Almuerzo, Combustible...'
+                }
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                className="w-full bg-void border border-steel focus:border-mechgold rounded px-3 py-2 text-sm text-slate-100 outline-none"
+              />
+            </div>
+
+            {/* Selector de Categorías con Emoji */}
+            <div>
+              <label className="block text-[11px] font-rajdhani uppercase tracking-wider text-slate-400 mb-1.5">
+                Categoría Espiral
+              </label>
+              <div className="grid grid-cols-4 sm:grid-cols-4 gap-1.5">
+                {categories.map(cat => {
+                  const selected = emoji === cat.emoji;
+                  return (
+                    <button
+                      key={cat.emoji}
+                      type="button"
+                      onClick={() => setEmoji(cat.emoji)}
+                      className={`flex flex-col items-center justify-center py-1.5 px-1 rounded border text-center transition ${
+                        selected
+                          ? 'border-mechgold bg-mechgold/15 text-amber-200 shadow-[0_0_8px_rgba(212,175,55,0.28)]'
+                          : 'border-steel/60 bg-void/70 text-slate-400 hover:border-steel'
+                      }`}
+                    >
+                      <span className="text-lg leading-none">{cat.emoji}</span>
+                      <span className="text-[10px] font-rajdhani mt-0.5 truncate w-full">{cat.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Submódulo Especial de Crédito */}
+            {mode === 'credit' && (
+              <div className="p-3 rounded border border-rose-500/40 bg-rose-950/15 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-orbitron text-rose-300">PLAN DE CUOTAS</span>
+                  <span className="text-xs font-rajdhani text-amber-300 font-semibold">
+                    Cuota: {formatMoney(estimatedQuota, currency)} / mes
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {CREDIT_PRESETS.map(n => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setInstallmentsCount(n)}
+                      className={`px-2.5 py-1 rounded text-xs font-orbitron font-bold border transition ${
+                        Number(installmentsCount) === n
+                          ? 'border-rose-400 bg-rose-500/25 text-white'
+                          : 'border-steel bg-void text-slate-400'
+                      }`}
+                    >
+                      {n}x
+                    </button>
+                  ))}
+                  <div className="flex items-center gap-1 ml-auto">
+                    <span className="text-[11px] text-slate-400 font-rajdhani">Otra:</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="60"
+                      value={installmentsCount}
+                      onChange={e => setInstallmentsCount(e.target.value)}
+                      className="w-14 bg-void border border-steel rounded px-2 py-1 text-xs font-orbitron text-center text-slate-100 outline-none"
+                    />
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  Se proyectarán automáticamente {numericCount} cuotas mensuales desde {date.slice(0, 7)}.
+                </p>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full py-2.5 px-4 rounded font-orbitron text-xs sm:text-sm font-bold tracking-wider uppercase border border-mechgold bg-gradient-to-r from-amber-500/25 via-amber-400/20 to-amber-500/25 hover:from-amber-500/40 hover:to-amber-400/35 text-amber-200 shadow-[0_0_15px_rgba(212,175,55,0.22)] transition active:scale-[0.99]"
+            >
+              {mode === 'credit' ? 'PROYECTAR CRÉDITO EN NÚCLEO' : 'EJECUTAR REGISTRO'}
+            </button>
+
+            {feedback && (
+              <div className="text-center text-xs font-rajdhani font-semibold text-emerald-300 animate-pulse">
+                {feedback}
+              </div>
+            )}
+          </form>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 9. MÓDULO: LISTAS INTERACTIVAS DE MOVIMIENTOS Y CRONOGRAMA DE CRÉDITO
+    // =========================================================================
+    function MovementsHistoryPanel({
+      transactions,
+      installments,
+      creditPlans,
+      currency,
+      selectedMonth,
+      onSelectMonth,
+      availableMonths,
+      onDeleteTransaction,
+      onToggleInstallmentPaid,
+      onDeleteCreditPlan,
+    }) {
+      const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'income' | 'expense' | 'credit'
+
+      const unifiedItems = useMemo(() => {
+        const txItems = transactions.map(t => ({
+          kind: 'tx',
+          id: t.id,
+          type: t.type,
+          emoji: t.emoji,
+          description: t.description,
+          amount: t.amount,
+          date: t.date,
+          month: t.month,
+        }));
+
+        const instItems = installments.map(inst => ({
+          kind: 'inst',
+          id: inst.id,
+          creditId: inst.creditId,
+          type: 'credit',
+          emoji: inst.emoji,
+          description: `${inst.description} (Cuota ${inst.installmentNumber}/${inst.totalInstallments})`,
+          amount: inst.amount,
+          date: inst.dueDate,
+          month: inst.dueMonth,
+          paid: inst.paid,
+        }));
+
+        return [...txItems, ...instItems]
+          .filter(item => {
+            if (selectedMonth !== 'ALL' && item.month !== selectedMonth) return false;
+            if (typeFilter !== 'all' && item.type !== typeFilter) return false;
+            return true;
+          })
+          .sort((a, b) => b.date.localeCompare(a.date));
+      }, [transactions, installments, selectedMonth, typeFilter]);
+
+      return (
+        <div className="mecha-panel rounded-lg p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-orbitron text-xs sm:text-sm font-bold text-slate-100 tracking-wider">
+              BITÁCORA DE MOVIMIENTOS & CUOTAS
+            </h2>
+            <select
+              value={selectedMonth}
+              onChange={e => onSelectMonth(e.target.value)}
+              className="bg-void border border-steel rounded px-2.5 py-1 text-xs font-rajdhani font-semibold text-amber-300 outline-none"
+            >
+              <option value="ALL">TODOS LOS MESES</option>
+              {availableMonths.map(m => (
+                <option key={m} value={m}>{formatMonthLabel(m)}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Filtros por Tipo */}
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: 'all', label: 'Todos' },
+              { id: 'income', label: '💰 Ingresos' },
+              { id: 'expense', label: '💸 Contado' },
+              { id: 'credit', label: '💳 Cuotas Crédito' },
+            ].map(f => (
+              <button
+                key={f.id}
+                onClick={() => setTypeFilter(f.id)}
+                className={`px-2.5 py-1 rounded text-xs font-rajdhani font-semibold border transition ${
+                  typeFilter === f.id
+                    ? 'border-mechgold bg-mechgold/15 text-amber-200'
+                    : 'border-steel/70 bg-void/70 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Lista interactiva */}
+          <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+            {unifiedItems.length === 0 ? (
+              <div className="text-center py-8 border border-dashed border-steel/60 rounded text-xs text-slate-500 font-rajdhani uppercase tracking-widest">
+                Sin registros en este filtro táctico
+              </div>
+            ) : (
+              unifiedItems.map(item => {
+                const isIncome = item.type === 'income';
+                const isCredit = item.type === 'credit';
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex items-center justify-between gap-2 p-2.5 rounded border transition ${
+                      isCredit && item.paid
+                        ? 'bg-emerald-950/15 border-emerald-500/35'
+                        : 'bg-void/75 border-steel/60 hover:border-steel'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded bg-glass border border-steel/80 flex items-center justify-center text-lg shrink-0">
+                        {item.emoji}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-medium text-slate-100 truncate">
+                          {item.description}
+                        </div>
+                        <div className="flex items-center gap-2 text-[11px] font-rajdhani text-slate-400">
+                          <span>{item.date}</span>
+                          {isCredit && (
+                            <span
+                              className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase ${
+                                item.paid
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : 'bg-rose-500/20 text-rose-300'
+                              }`}
+                            >
+                              {item.paid ? 'PAGADA' : 'PENDIENTE'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`font-orbitron text-xs sm:text-sm font-bold ${
+                          isIncome
+                            ? 'text-cyan-300'
+                            : isCredit
+                            ? item.paid ? 'text-emerald-300' : 'text-rose-400'
+                            : 'text-amber-300'
+                        }`}
+                      >
+                        {isIncome ? '+' : '-'}{formatMoney(item.amount, currency)}
+                      </span>
+
+                      {isCredit ? (
+                        <button
+                          onClick={() => onToggleInstallmentPaid(item.id)}
+                          title={item.paid ? 'Marcar como pendiente' : 'Marcar cuota pagada'}
+                          className={`px-2 py-1 rounded text-[11px] font-rajdhani font-bold border transition ${
+                            item.paid
+                              ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
+                              : 'border-steel bg-glass text-slate-300 hover:border-mechgold hover:text-amber-300'
+                          }`}
+                        >
+                          {item.paid ? '✓' : 'PAGAR'}
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => onDeleteTransaction(item.id)}
+                          title="Eliminar registro"
+                          className="p-1.5 rounded border border-steel/60 bg-glass text-slate-400 hover:text-rose-400 hover:border-rose-500/60 text-xs transition"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Resumen de Planes de Crédito Activos */}
+          {creditPlans.length > 0 && (
+            <div className="pt-3 border-t border-steel/50 space-y-2">
+              <div className="text-[11px] font-orbitron text-mechgold tracking-wider">
+                PLANES DE CRÉDITO ACTIVOS ({creditPlans.length})
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {creditPlans.map(plan => {
+                  const planInst = installments.filter(i => i.creditId === plan.id);
+                  const paidCount = planInst.filter(i => i.paid).length;
+                  return (
+                    <div key={plan.id} className="flex items-center justify-between p-2 rounded bg-void/80 border border-steel/60 text-xs">
+                      <div className="min-w-0 pr-2">
+                        <div className="font-medium text-slate-200 truncate">
+                          {plan.emoji} {plan.description}
+                        </div>
+                        <div className="text-[11px] font-rajdhani text-slate-400">
+                          Total: {formatMoney(plan.totalAmount, currency)} • {paidCount}/{plan.installmentsCount} pagadas
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => onDeleteCreditPlan(plan.id)}
+                        className="px-2 py-1 rounded text-[10px] font-rajdhani border border-rose-500/40 text-rose-400 hover:bg-rose-500/20 shrink-0"
+                        title="Eliminar plan y todas sus cuotas"
+                      >
+                        BORRAR
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 10. EXPORTACIÓN REAL A EXCEL (.xlsx) CON SHEETJS
+    // =========================================================================
+    function exportToExcel({ transactions, creditPlans, installments, currency, totalIncome, totalExpenses, netSavings }) {
+      if (!window.XLSX) {
+        alert('La librería SheetJS no está disponible aún.');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const sym = CURRENCIES[currency]?.symbol || 'S/';
+
+      // Hoja 1: Resumen General
+      const totalCreditPending = installments.filter(i => !i.paid).reduce((s, i) => s + i.amount, 0);
+      const totalCreditPaid = installments.filter(i => i.paid).reduce((s, i) => s + i.amount, 0);
+      const summaryRows = [
+        { Indicador: 'Sistema', Valor: 'LAGANN // FINANCE CORE' },
+        { Indicador: 'Fecha de Exportación', Valor: getTodayISO() },
+        { Indicador: 'Moneda Base', Valor: `${currency} (${sym})` },
+        { Indicador: 'Ingresos Totales Históricos', Valor: Number(totalIncome.toFixed(2)) },
+        { Indicador: 'Egresos Totales (Contado + Cuotas)', Valor: Number(totalExpenses.toFixed(2)) },
+        { Indicador: 'Ahorro Neto Acumulado', Valor: Number(netSavings.toFixed(2)) },
+        { Indicador: 'Crédito Pagado', Valor: Number(totalCreditPaid.toFixed(2)) },
+        { Indicador: 'Crédito Pendiente Proyectado', Valor: Number(totalCreditPending.toFixed(2)) },
+      ];
+      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumen General');
+
+      // Hoja 2: Ingresos
+      const incomeRows = transactions
+        .filter(t => t.type === 'income')
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map(t => ({
+          Fecha: t.date,
+          Mes: t.month,
+          Categoría: t.emoji,
+          Descripción: t.description,
+          Monto: Number(t.amount.toFixed(2)),
+          Moneda: currency,
+        }));
+      const wsIncome = XLSX.utils.json_to_sheet(
+        incomeRows.length ? incomeRows : [{ Fecha: '-', Mes: '-', Categoría: '-', Descripción: 'Sin registros', Monto: 0, Moneda: currency }]
+      );
+      XLSX.utils.book_append_sheet(wb, wsIncome, 'Ingresos');
+
+      // Hoja 3: Egresos (Contado)
+      const expenseRows = transactions
+        .filter(t => t.type === 'expense')
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map(t => ({
+          Fecha: t.date,
+          Mes: t.month,
+          Categoría: t.emoji,
+          Descripción: t.description,
+          Modalidad: 'Contado',
+          Monto: Number(t.amount.toFixed(2)),
+          Moneda: currency,
+        }));
+      const wsExpense = XLSX.utils.json_to_sheet(
+        expenseRows.length ? expenseRows : [{ Fecha: '-', Mes: '-', Categoría: '-', Descripción: 'Sin registros', Modalidad: 'Contado', Monto: 0, Moneda: currency }]
+      );
+      XLSX.utils.book_append_sheet(wb, wsExpense, 'Egresos');
+
+      // Hoja 4: Cronograma de Crédito
+      const creditRows = installments
+        .slice()
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+        .map(inst => ({
+          'Fecha Vencimiento': inst.dueDate,
+          'Mes Proyectado': inst.dueMonth,
+          Categoría: inst.emoji,
+          Concepto: inst.description,
+          Cuota: `${inst.installmentNumber} / ${inst.totalInstallments}`,
+          'Monto Cuota': Number(inst.amount.toFixed(2)),
+          Estado: inst.paid ? 'PAGADA' : 'PENDIENTE',
+          'Fecha Pago': inst.paidDate || '-',
+        }));
+      const wsCredit = XLSX.utils.json_to_sheet(
+        creditRows.length ? creditRows : [{ 'Fecha Vencimiento': '-', 'Mes Proyectado': '-', Categoría: '-', Concepto: 'Sin créditos', Cuota: '-', 'Monto Cuota': 0, Estado: '-', 'Fecha Pago': '-' }]
+      );
+      XLSX.utils.book_append_sheet(wb, wsCredit, 'Cronograma de Crédito');
+
+      XLSX.writeFile(wb, `Lagann_Finance_Core_${getTodayISO()}.xlsx`);
+    }
+
+    // =========================================================================
+    // 11. APLICACIÓN PRINCIPAL
+    // =========================================================================
+    function App() {
+      const [state, setState] = useState(DEFAULT_STATE);
+      const [loaded, setLoaded] = useState(false);
+      const [activeTab, setActiveTab] = useState('dashboard'); // móvil: 'dashboard' | 'register' | 'history'
+      const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthKey());
+      const [gaugeScope, setGaugeScope] = useState('MONTH'); // 'MONTH' | 'ALL'
+      const [isOnline, setIsOnline] = useState(navigator.onLine);
+      const [installPrompt, setInstallPrompt] = useState(null);
+
+      // Cargar desde IndexedDB / LocalStorage
+      useEffect(() => {
+        StorageEngine.load().then(saved => {
+          const isEmpty =
+            saved.transactions.length === 0 &&
+            saved.creditPlans.length === 0 &&
+            saved.installments.length === 0;
+
+          if (isEmpty && !localStorage.getItem('lagann_initialized')) {
+            const demo = createDemoDataset();
+            localStorage.setItem('lagann_initialized', '1');
+            setState({ currency: saved.currency || 'PEN', ...demo });
+          } else {
+            setState(saved);
+          }
+          setLoaded(true);
+        });
+      }, []);
+
+      // Guardar automáticamente ante cada cambio
+      useEffect(() => {
+        if (!loaded) return;
+        StorageEngine.save(state);
+      }, [state, loaded]);
+
+      // Listeners de conectividad e instalación PWA
+      useEffect(() => {
+        const onOnline = () => setIsOnline(true);
+        const onOffline = () => setIsOnline(false);
+        const onBeforeInstall = (e) => {
+          e.preventDefault();
+          setInstallPrompt(e);
+        };
+        window.addEventListener('online', onOnline);
+        window.addEventListener('offline', onOffline);
+        window.addEventListener('beforeinstallprompt', onBeforeInstall);
+        return () => {
+          window.removeEventListener('online', onOnline);
+          window.removeEventListener('offline', onOffline);
+          window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+        };
+      }, []);
+
+      const handleInstallPWA = async () => {
+        if (!installPrompt) return;
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        setInstallPrompt(null);
+      };
+
+      // Acciones CRUD
+      const handleAddTransaction = ({ type, amount, description, emoji, date }) => {
+        const newTx = {
+          id: `tx-${genId()}`,
+          type,
+          amount,
+          description,
+          emoji,
+          date,
+          month: date.slice(0, 7),
+        };
+        setState(prev => ({
+          ...prev,
+          transactions: [newTx, ...prev.transactions],
+        }));
+      };
+
+      const handleAddCredit = ({ description, emoji, totalAmount, count, startDate }) => {
+        const { plan, installments } = buildCreditPlanAndInstallments({
+          description,
+          emoji,
+          totalAmount,
+          count,
+          startDate,
+        });
+        setState(prev => ({
+          ...prev,
+          creditPlans: [plan, ...prev.creditPlans],
+          installments: [...prev.installments, ...installments],
+        }));
+      };
+
+      const handleDeleteTransaction = (id) => {
+        setState(prev => ({
+          ...prev,
+          transactions: prev.transactions.filter(t => t.id !== id),
+        }));
+      };
+
+      const handleToggleInstallmentPaid = (id) => {
+        setState(prev => ({
+          ...prev,
+          installments: prev.installments.map(inst =>
+            inst.id === id
+              ? { ...inst, paid: !inst.paid, paidDate: !inst.paid ? getTodayISO() : null }
+              : inst
+          ),
+        }));
+      };
+
+      const handleDeleteCreditPlan = (creditId) => {
+        setState(prev => ({
+          ...prev,
+          creditPlans: prev.creditPlans.filter(p => p.id !== creditId),
+          installments: prev.installments.filter(i => i.creditId !== creditId),
+        }));
+      };
+
+      const handleResetAll = () => {
+        if (!confirm('¿Reiniciar todos los registros financieros locales?')) return;
+        localStorage.setItem('lagann_initialized', '1');
+        setState({ ...DEFAULT_STATE, currency: state.currency });
+      };
+
+      // Cálculos analíticos y series mensuales
+      const { availableMonths, monthlySeries, allIncome, allExpenses, currentMonthStats } = useMemo(() => {
+        const curM = getCurrentMonthKey();
+        const monthSet = new Set([shiftMonthKey(curM, -2), shiftMonthKey(curM, -1), curM, shiftMonthKey(curM, 1), shiftMonthKey(curM, 2)]);
+        state.transactions.forEach(t => monthSet.add(t.month));
+        state.installments.forEach(i => monthSet.add(i.dueMonth));
+
+        const sortedMonths = Array.from(monthSet).sort();
+
+        let runningSavings = 0;
+        const series = sortedMonths.map(m => {
+          const income = state.transactions
+            .filter(t => t.type === 'income' && t.month === m)
+            .reduce((s, t) => s + t.amount, 0);
+
+          const cashExpense = state.transactions
+            .filter(t => t.type === 'expense' && t.month === m)
+            .reduce((s, t) => s + t.amount, 0);
+
+          const monthInst = state.installments.filter(i => i.dueMonth === m);
+          const creditTotal = monthInst.reduce((s, i) => s + i.amount, 0);
+          const creditPaid = monthInst.filter(i => i.paid).reduce((s, i) => s + i.amount, 0);
+
+          const totalOutForMonth = cashExpense + creditTotal;
+          runningSavings += income - (cashExpense + creditPaid);
+
+          return {
+            month: m,
+            income,
+            cashExpense,
+            creditTotal,
+            creditPaid,
+            totalOut: totalOutForMonth,
+            cumulativeSavings: Math.round(runningSavings * 100) / 100,
+          };
+        });
+
+        const totInc = state.transactions
+          .filter(t => t.type === 'income')
+          .reduce((s, t) => s + t.amount, 0);
+        const totCashExp = state.transactions
+          .filter(t => t.type === 'expense')
+          .reduce((s, t) => s + t.amount, 0);
+        const totPaidCredit = state.installments
+          .filter(i => i.paid)
+          .reduce((s, i) => s + i.amount, 0);
+
+        const activeM = selectedMonth === 'ALL' ? curM : selectedMonth;
+        const foundMonth = series.find(s => s.month === activeM) || {
+          income: 0,
+          cashExpense: 0,
+          creditTotal: 0,
+          totalOut: 0,
+        };
+
+        return {
+          availableMonths: sortedMonths,
+          monthlySeries: series,
+          allIncome: totInc,
+          allExpenses: totCashExp + totPaidCredit,
+          currentMonthStats: foundMonth,
+        };
+      }, [state.transactions, state.installments, selectedMonth]);
+
+      const gaugeIncome = gaugeScope === 'MONTH' ? currentMonthStats.income : allIncome;
+      const gaugeExpenses = gaugeScope === 'MONTH' ? currentMonthStats.totalOut : allExpenses;
+      const gaugeNet = gaugeIncome - gaugeExpenses;
+      const telemetry = useMemo(() => getSpiralTelemetry(gaugeIncome, gaugeExpenses), [gaugeIncome, gaugeExpenses]);
+
+      // Actualizar variables CSS globales para brillo gradual
+      useEffect(() => {
+        document.documentElement.style.setProperty('--spiral-color', telemetry.hex);
+        document.documentElement.style.setProperty('--spiral-glow', telemetry.glow);
+        document.documentElement.style.setProperty('--spiral-soft', telemetry.soft);
+      }, [telemetry]);
+
+      if (!loaded) {
+        return (
+          <div className="min-h-screen flex items-center justify-center bg-void font-orbitron text-cyan-400">
+            INICIALIZANDO NÚCLEO ESPIRAL...
+          </div>
+        );
+      }
+
+      return (
+        <div className="max-w-7xl mx-auto px-3 sm:px-5 pt-3 sm:pt-5 space-y-4">
+          {/* CABECERA TÁCTICA MECHA */}
+          <header className="mecha-panel rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div
+                className="w-9 h-9 rounded-full border-2 flex items-center justify-center neon-transition"
+                style={{ borderColor: telemetry.hex, boxShadow: `0 0 12px ${telemetry.glow}` }}
+              >
+                <span className="text-base">🌀</span>
+              </div>
+              <div>
+                <h1 className="font-orbitron text-sm sm:text-lg font-black tracking-wider text-slate-100">
+                  LAGANN <span className="text-mechgold">//</span> FINANCE CORE
+                </h1>
+                <div className="flex items-center gap-2 text-[11px] font-rajdhani tracking-widest">
+                  <span className={isOnline ? 'text-emerald-400' : 'text-amber-300'}>
+                    ● {isOnline ? 'SYNC ONLINE' : 'MODO OFFLINE ACTIVO'}
+                  </span>
+                  <span className="text-slate-600">|</span>
+                  <span className="text-slate-400">CICLO {formatMonthLabel(selectedMonth === 'ALL' ? getCurrentMonthKey() : selectedMonth)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {installPrompt && (
+                <button
+                  onClick={handleInstallPWA}
+                  className="px-2.5 py-1.5 rounded text-xs font-orbitron font-bold border border-cyan-400 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 transition"
+                >
+                  📲 INSTALAR APP
+                </button>
+              )}
+
+              <select
+                value={state.currency}
+                onChange={e => setState(prev => ({ ...prev, currency: e.target.value }))}
+                className="bg-void border border-steel rounded px-2 py-1.5 text-xs font-orbitron text-amber-300 outline-none"
+                title="Moneda"
+              >
+                {Object.entries(CURRENCIES).map(([code, c]) => (
+                  <option key={code} value={code}>{c.label}</option>
+                ))}
+              </select>
+
+              <button
+                onClick={() =>
+                  exportToExcel({
+                    transactions: state.transactions,
+                    creditPlans: state.creditPlans,
+                    installments: state.installments,
+                    currency: state.currency,
+                    totalIncome: allIncome,
+                    totalExpenses: allExpenses,
+                    netSavings: allIncome - allExpenses,
+                  })
+                }
+                className="px-3 py-1.5 rounded text-xs font-orbitron font-bold border border-emerald-400/80 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 transition"
+              >
+                📊 EXCEL .XLSX
+              </button>
+
+              <button
+                onClick={handleResetAll}
+                className="px-2 py-1.5 rounded text-xs font-rajdhani border border-steel text-slate-400 hover:text-rose-400 hover:border-rose-500/60 transition"
+                title="Limpiar datos"
+              >
+                RESET
+              </button>
+            </div>
+          </header>
+
+          {/* BARRA DE ENERGÍA LINEAL HUD */}
+          <SpiralEnergyBar
+            income={gaugeIncome}
+            expenses={gaugeExpenses}
+            telemetry={telemetry}
+            currency={state.currency}
+          />
+
+          {/* LAYOUT PRINCIPAL RESPONSIVE */}
+          <main className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* COLUMNA IZQUIERDA (NÚCLEO ESPIRAL + REGISTRO RÁPIDO) */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className={`${activeTab === 'dashboard' ? 'block' : 'hidden'} lg:block mecha-panel rounded-lg p-4`}>
+                <SpiralCoreGauge
+                  telemetry={telemetry}
+                  netAmount={gaugeNet}
+                  currency={state.currency}
+                  scopeLabel={
+                    gaugeScope === 'MONTH'
+                      ? formatMonthLabel(selectedMonth === 'ALL' ? getCurrentMonthKey() : selectedMonth)
+                      : 'HISTÓRICO TOTAL'
+                  }
+                  onToggleScope={() => setGaugeScope(prev => (prev === 'MONTH' ? 'ALL' : 'MONTH'))}
+                />
+
+                {/* Tarjetas de lectura rápida */}
+                <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-steel/60 text-center">
+                  <div className="bg-void/70 border border-steel/50 rounded p-2">
+                    <div className="text-[10px] font-rajdhani text-slate-400 uppercase">Ingresos</div>
+                    <div className="text-xs sm:text-sm font-orbitron font-bold text-cyan-300 truncate">
+                      {formatMoney(gaugeIncome, state.currency)}
+                    </div>
+                  </div>
+                  <div className="bg-void/70 border border-steel/50 rounded p-2">
+                    <div className="text-[10px] font-rajdhani text-slate-400 uppercase">Egresos</div>
+                    <div className="text-xs sm:text-sm font-orbitron font-bold text-rose-400 truncate">
+                      {formatMoney(gaugeExpenses, state.currency)}
+                    </div>
+                  </div>
+                  <div className="bg-void/70 border border-steel/50 rounded p-2">
+                    <div className="text-[10px] font-rajdhani text-slate-400 uppercase">Tasa Ahorro</div>
+                    <div
+                      className="text-xs sm:text-sm font-orbitron font-bold neon-transition"
+                      style={{ color: telemetry.hex }}
+                    >
+                      {gaugeIncome > 0 ? `${Math.round(telemetry.savingsRatio * 100)}%` : '0%'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className={`${activeTab === 'register' ? 'block' : 'hidden'} lg:block`}>
+                <QuickRegisterPanel
+                  onAddTransaction={handleAddTransaction}
+                  onAddCredit={handleAddCredit}
+                  currency={state.currency}
+                />
+              </div>
+            </div>
+
+            {/* COLUMNA DERECHA (GRÁFICAS ANALÍTICAS + BITÁCORA INTERACTIVA) */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className={`${activeTab === 'dashboard' ? 'block' : 'hidden'} lg:block`}>
+                <AnalyticsCharts
+                  monthlySeries={monthlySeries}
+                  telemetry={telemetry}
+                  currency={state.currency}
+                />
+              </div>
+
+              <div className={`${activeTab === 'history' ? 'block' : 'hidden'} lg:block`}>
+                <MovementsHistoryPanel
+                  transactions={state.transactions}
+                  installments={state.installments}
+                  creditPlans={state.creditPlans}
+                  currency={state.currency}
+                  selectedMonth={selectedMonth}
+                  onSelectMonth={setSelectedMonth}
+                  availableMonths={availableMonths}
+                  onDeleteTransaction={handleDeleteTransaction}
+                  onToggleInstallmentPaid={handleToggleInstallmentPaid}
+                  onDeleteCreditPlan={handleDeleteCreditPlan}
+                />
+              </div>
+            </div>
+          </main>
+
+          {/* NAVEGACIÓN INFERIOR OPTIMIZADA PARA SMARTPHONES ANDROID */}
+          <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-glass/95 backdrop-blur-md border-t border-steel px-2 py-1.5 grid grid-cols-3 gap-1">
+            {[
+              { id: 'dashboard', icon: '🌀', label: 'NÚCLEO' },
+              { id: 'register', icon: '⚡', label: 'REGISTRAR' },
+              { id: 'history', icon: '📜', label: 'HISTORIAL' },
+            ].map(tab => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex flex-col items-center py-1.5 rounded transition ${
+                    active ? 'bg-steel/35 border border-mechgold/60 text-amber-300' : 'text-slate-400'
+                  }`}
+                >
+                  <span className="text-base leading-none">{tab.icon}</span>
+                  <span className="text-[10px] font-orbitron font-bold mt-1 tracking-wider">{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+
+  <!-- Registro del Service Worker PWA -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+          console.warn('Service Worker registro diferido:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
